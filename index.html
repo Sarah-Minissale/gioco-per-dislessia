@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#c9dce6">
+  <meta name="description" content="Il Regno di Lumera: un'avventura sottomarina 3D accessibile con Octo, enigmi e misteri da esplorare.">
+  <title>Il Regno di Lumera</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="game" class="game-shell" aria-label="Il Regno di Lumera">
+    <canvas id="world" aria-label="Mondo sottomarino tridimensionale. Muovi Octo con il joystick o con le frecce."></canvas>
+
+    <header class="top-hud">
+      <section class="quest-card" aria-live="polite">
+        <span class="quest-label">Missione</span>
+        <strong id="quest-title">Un passaggio tra le alghe</strong>
+        <p id="quest-objective">Parla con Nerina vicino alla fontana.</p>
+        <div class="quest-progress"><span id="quest-progress"></span></div>
+      </section>
+      <nav class="hud-actions" aria-label="Azioni del gioco">
+        <button id="audio-btn" class="round-button" type="button" aria-label="Disattiva audio" aria-pressed="false">♪</button>
+        <button id="inventory-btn" class="round-button" type="button" aria-label="Apri lo zaino">⌑<span id="inventory-count" class="counter">0</span></button>
+        <button id="settings-btn" class="round-button" type="button" aria-label="Apri impostazioni">⚙</button>
+      </nav>
+    </header>
+
+    <div id="zone-label" class="zone-label" aria-live="polite">La comunità marina</div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <section class="mobile-controls" aria-label="Controlli di movimento">
+      <div id="joystick" class="joystick" aria-label="Joystick virtuale">
+        <span id="joystick-thumb"></span>
+      </div>
+      <button id="interact-btn" class="interact-button" type="button" disabled>
+        <span id="interact-icon" aria-hidden="true">●</span>
+        <span id="interact-label">Avvicinati</span>
+      </button>
+    </section>
+
+    <section id="dialogue" class="dialogue-panel panel" aria-live="polite" hidden>
+      <div id="speaker-avatar" class="speaker-avatar" aria-hidden="true">🐢</div>
+      <div class="dialogue-copy">
+        <span id="speaker-name" class="speaker-name">Nerina</span>
+        <p id="dialogue-text"></p>
+      </div>
+      <div class="dialogue-actions">
+        <button id="repeat-dialogue" class="small-button" type="button" aria-label="Riascolta dialogo">♪ Riascolta</button>
+        <button id="continue-dialogue" class="primary-button" type="button">Continua</button>
+      </div>
+    </section>
+
+    <section id="puzzle-panel" class="modal-layer" hidden>
+      <div class="modal-card puzzle-card" role="dialog" aria-modal="true" aria-labelledby="puzzle-title">
+        <button class="close-button" id="puzzle-close" type="button" aria-label="Chiudi">×</button>
+        <span class="panel-kicker">Indizio del mondo</span>
+        <h2 id="puzzle-title">Ricostruisci la ricetta</h2>
+        <p id="puzzle-context">La carta è un po’ scolorita. Aiuta Octo a leggerla.</p>
+        <div id="puzzle-visual" class="puzzle-visual" aria-live="polite"></div>
+        <div id="puzzle-options" class="puzzle-options"></div>
+        <p id="puzzle-feedback" class="puzzle-feedback" aria-live="polite"></p>
+        <div class="puzzle-tools">
+          <button id="puzzle-listen" class="small-button" type="button">♪ Ascolta</button>
+          <button id="puzzle-hint" class="small-button" type="button">Un piccolo aiuto</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="inventory-panel" class="side-layer" hidden>
+      <div class="side-sheet panel" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
+        <button class="close-button" data-close-panel="inventory-panel" type="button" aria-label="Chiudi">×</button>
+        <span class="panel-kicker">Zaino di Octo</span>
+        <h2 id="inventory-title">Raccolta</h2>
+        <div id="inventory-grid" class="inventory-grid"></div>
+        <h3>Ricetta scoperta</h3>
+        <div class="recipe-card">
+          <span class="recipe-icon">◌</span>
+          <div><strong>Miscela di bolle</strong><p>Alga soffice + conchiglia madreperla</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="settings-panel" class="side-layer" hidden>
+      <div class="side-sheet panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <button class="close-button" data-close-panel="settings-panel" type="button" aria-label="Chiudi">×</button>
+        <span class="panel-kicker">Come preferisci giocare?</span>
+        <h2 id="settings-title">Suoni e lettura</h2>
+
+        <label class="range-row" for="voice-speed"><span>Velocità della voce <output id="voice-speed-value">1,00×</output></span><input id="voice-speed" type="range" min="0.75" max="2" step="0.05" value="1"></label>
+        <label class="range-row" for="voice-volume"><span>Voce <output id="voice-volume-value">80%</output></span><input id="voice-volume" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+        <label class="range-row" for="music-volume"><span>Musica tenue <output id="music-volume-value">25%</output></span><input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.25"></label>
+        <label class="range-row" for="effects-volume"><span>Effetti <output id="effects-volume-value">45%</output></span><input id="effects-volume" type="range" min="0" max="1" step="0.05" value="0.45"></label>
+
+        <div class="setting-group">
+          <span>Difficoltà</span>
+          <div class="segmented" id="difficulty-control">
+            <button type="button" data-difficulty="explorer">Esploratore</button>
+            <button type="button" data-difficulty="adventurer">Avventuriero</button>
+            <button type="button" data-difficulty="master">Maestro</button>
+          </div>
+        </div>
+        <p class="settings-note">Puoi cambiare queste preferenze in ogni momento. I progressi non vengono persi.</p>
+      </div>
+    </section>
+
+    <section id="onboarding" class="onboarding modal-layer">
+      <div class="onboarding-card panel">
+        <div class="logo-creature" aria-hidden="true"><span>◉</span></div>
+        <span class="panel-kicker">Un’avventura sotto il mare</span>
+        <h1>Il Regno<br>di Lumera</h1>
+        <p>Esplora con Octo. Incontra nuovi amici, raccogli ingredienti e usa le parole per risolvere i misteri del fondale.</p>
+
+        <div id="onboarding-step-age" class="onboarding-step">
+          <h2>Quale percorso preferisci?</h2>
+          <p>Serve solo a preparare i primi indizi. Potrai cambiare tutto dopo.</p>
+          <div class="choice-grid">
+            <button class="choice-card" type="button" data-age="6-7"><strong>6–7 anni</strong><span>Parole più brevi e più immagini</span></button>
+            <button class="choice-card" type="button" data-age="8-10"><strong>8–10 anni</strong><span>Indizi un po’ più articolati</span></button>
+          </div>
+        </div>
+
+        <div id="onboarding-step-difficulty" class="onboarding-step" hidden>
+          <h2>Come vuoi esplorare?</h2>
+          <div class="choice-list">
+            <button class="choice-card" type="button" data-start-difficulty="explorer"><strong>Esploratore</strong><span>Più suggerimenti lungo il percorso</span></button>
+            <button class="choice-card" type="button" data-start-difficulty="adventurer"><strong>Avventuriero</strong><span>Un equilibrio tra aiuto e scoperta</span></button>
+            <button class="choice-card" type="button" data-start-difficulty="master"><strong>Maestro dell’avventura</strong><span>Meno suggerimenti, stessa storia</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="orientation-note"><span>↻</span><strong>Gira il dispositivo</strong><p>Lumera si esplora meglio in orizzontale.</p></div>
+  </main>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
